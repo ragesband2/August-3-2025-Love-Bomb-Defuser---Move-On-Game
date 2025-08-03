@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love Bomb Defuser - Move On Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .game-header {
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .level-info {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .lives-container {
+            display: flex;
+            align-items: center;
+        }
+
+        .life {
+            width: 30px;
+            height: 30px;
+            background: #ff4757;
+            border-radius: 50%;
+            margin: 0 5px;
+            box-shadow: 0 0 10px rgba(255, 71, 87, 0.7);
+        }
+
+        .game-area {
+            width: 100%;
+            height: 70vh;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .third-party {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #3498db;
+            border-radius: 50%;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.7);
+        }
+
+        .ex-bomb {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #e74c3c;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.7);
+        }
+
+        .ex-bomb:hover {
+            transform: scale(1.1);
+        }
+
+        .ex-bomb.burst {
+            background: #f39c12;
+            animation: burst 0.5s forwards;
+        }
+
+        .ex-bomb.defused {
+            background: #2ecc71;
+            animation: defused 0.5s forwards;
+        }
+
+        @keyframes burst {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); background: #f1c40f; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        @keyframes defused {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .game-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px 40px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+
+        .game-message h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .game-message button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .game-message button:hover {
+            background: #2980b9;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .control-btn:hover {
+            background: #8e44ad;
+        }
+
+        .score-display {
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .explosion {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #f1c40f, #e74c3c);
+            border-radius: 50%;
+            animation: explode 0.5s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: #2ecc71;
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="level-info">Level: <span id="current-level">1</span>/100</div>
+            <div class="lives-container">
+                Lives: <span id="lives-container"></span>
+            </div>
+            <div class="score-display">Score: <span id="score">0</span></div>
+        </div>
+        
+        <div class="game-area" id="game-area">
+            <div class="third-party" id="third-party">NEW LOVE</div>
+            <div class="game-message" id="game-message">
+                <h2 id="message-title">Game Over</h2>
+                <p id="message-text">You couldn't move on!</p>
+                <button id="restart-btn">Try Again</button>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress" id="progress"></div>
+        </div>
+        
+        <div class="controls">
+            <button class="control-btn" id="start-btn">Start Game</button>
+            <button class="control-btn" id="pause-btn">Pause</button>
+        </div>
+        
+        <button class="sound-toggle" id="sound-toggle">🔊</button>
+    </div>
+
+    <script>
+        // Game variables
+        let gameActive = false;
+        let gamePaused = false;
+        let currentLevel = 1;
+        let score = 0;
+        let lives = 3;
+        let exBombs = [];
+        let bombSpeed = 2000; // Initial speed
+        let bombSpawnRate = 1500; // Initial spawn rate
+        let levelProgress = 0;
+        let soundEnabled = true;
+        let bombsDefused = 0;
+        let bombsBurst = 0;
+        let thirdPartyHits = 0;
+        let gameTimer;
+        let spawnTimer;
+        let progressTimer;
+
+        // DOM elements
+        const gameArea = document.getElementById('game-area');
+        const currentLevelEl = document.getElementById('current-level');
+        const livesContainer = document.getElementById('lives-container');
+        const scoreEl = document.getElementById('score');
+        const gameMessage = document.getElementById('game-message');
+        const messageTitle = document.getElementById('message-title');
+        const messageText = document.getElementById('message-text');
+        const restartBtn = document.getElementById('restart-btn');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const thirdParty = document.getElementById('third-party');
+        const progressBar = document.getElementById('progress');
+
+        // Initialize game
+        function initGame() {
+            updateLivesDisplay();
+            updateScore();
+            updateLevel();
+            
+            // Event listeners
+            startBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', togglePause);
+            restartBtn.addEventListener('click', restartGame);
+            soundToggle.addEventListener('click', toggleSound);
+        }
+
+        // Start the game
+        function startGame() {
+            if (gameActive) return;
+            
+            gameActive = true;
+            gamePaused = false;
+            startBtn.disabled = true;
+            gameMessage.style.display = 'none';
+            
+            speak("Bomb your exes to move on! Protect your new love!");
+            
+            // Start spawning bombs
+            spawnTimer = setInterval(spawnExBomb, bombSpawnRate);
+            
+            // Start game timer
+            progressTimer = setInterval(updateProgress, 100);
+        }
+
+        // Update level progress
+        function updateProgress() {
+            if (!gameActive || gamePaused) return;
+            
+            levelProgress += 0.5;
+            progressBar.style.width = levelProgress + '%';
+            
+            if (levelProgress >= 100) {
+                levelComplete();
+            }
+        }
+
+        // Spawn an ex bomb
+        function spawnExBomb() {
+            if (!gameActive || gamePaused) return;
+            
+            const bomb = document.createElement('div');
+            bomb.className = 'ex-bomb';
+            bomb.textContent = 'EX';
+            
+            // Random position at the top
+            const x = Math.random() * (gameArea.offsetWidth - 50);
+            bomb.style.left = x + 'px';
+            bomb.style.top = '-50px';
+            
+            gameArea.appendChild(bomb);
+            exBombs.push(bomb);
+            
+            // Add click event to defuse bomb
+            bomb.addEventListener('click', () => defuseBomb(bomb));
+            
+            // Move bomb downward
+            const moveInterval = setInterval(() => {
+                if (!gameActive || gamePaused) {
+                    clearInterval(moveInterval);
+                    return;
+                }
+                
+                const top = parseFloat(bomb.style.top);
+                bomb.style.top = (top + 2) + 'px';
+                
+                // Check if bomb reached the bottom
+                if (top > gameArea.offsetHeight - 100) {
+                    // Check if it hits the third party
+                    const bombRect = bomb.getBoundingClientRect();
+                    const thirdPartyRect = thirdParty.getBoundingClientRect();
+                    
+                    if (bombRect.left < thirdPartyRect.right && 
+                        bombRect.right > thirdPartyRect.left && 
+                        bombRect.top < thirdPartyRect.bottom && 
+                        bombRect.bottom > thirdPartyRect.top) {
+                        // Hit the third party
+                        hitThirdParty(bomb);
+                    } else {
+                        // Bomb reached bottom without hitting third party
+                        bombBurst(bomb);
+                    }
+                    
+                    clearInterval(moveInterval);
+                }
+            }, 20);
+            
+            // Set timeout for bomb to burst if not clicked
+            setTimeout(() => {
+                if (bomb.parentNode) {
+                    bombBurst(bomb);
+                    clearInterval(moveInterval);
+                }
+            }, bombSpeed);
+        }
+
+        // Defuse a bomb
+        function defuseBomb(bomb) {
+            if (!gameActive || gamePaused) return;
+            
+            bomb.classList.add('defused');
+            playSound('defuse');
+            bombsDefused++;
+            score += 10;
+            updateScore();
+            
+            // Create explosion effect
+            createExplosion(bomb);
+            
+            // Remove bomb after animation
+            setTimeout(() => {
+                if (bomb.parentNode) {
+                    bomb.parentNode.removeChild(bomb);
+                    const index = exBombs.indexOf(bomb);
+                    if (index > -1) {
+                        exBombs.splice(index, 1);
+                    }
+                }
+            }, 500);
+        }
+
+        // Bomb burst
+        function bombBurst(bomb) {
+            if (!gameActive) return;
+            
+            bomb.classList.add('burst');
+            playSound('burst');
+            bombsBurst++;
+            
+            // Create explosion effect
+            createExplosion(bomb);
+            
+            // Remove bomb after animation
+            setTimeout(() => {
+                if (bomb.parentNode) {
+                    bomb.parentNode.removeChild(bomb);
+                    const index = exBombs.indexOf(bomb);
+                    if (index > -1) {
+                        exBombs.splice(index, 1);
+                    }
+                }
+            }, 500);
+        }
+
+        // Hit third party
+        function hitThirdParty(bomb) {
+            if (!gameActive) return;
+            
+            bombBurst(bomb);
+            thirdPartyHits++;
+            lives--;
+            updateLivesDisplay();
+            
+            // Visual feedback for third party hit
+            thirdParty.style.background = '#e74c3c';
+            setTimeout(() => {
+                thirdParty.style.background = '#3498db';
+            }, 300);
+            
+            playSound('hit');
+            
+            if (lives <= 0) {
+                gameOver(false);
+            }
+        }
+
+        // Create explosion effect
+        function createExplosion(bomb) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.style.left = bomb.style.left;
+            explosion.style.top = bomb.style.top;
+            gameArea.appendChild(explosion);
+            
+            setTimeout(() => {
+                if (explosion.parentNode) {
+                    explosion.parentNode.removeChild(explosion);
+                }
+            }, 500);
+        }
+
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            clearInterval(spawnTimer);
+            clearInterval(progressTimer);
+            
+            // Clear all bombs
+            exBombs.forEach(bomb => {
+                if (bomb.parentNode) {
+                    bomb.parentNode.removeChild(bomb);
+                }
+            });
+            exBombs = [];
+            
+            // Bonus points for completing level
+            score += 50 * currentLevel;
+            updateScore();
+            
+            // Show level complete message
+            messageTitle.textContent = `Level ${currentLevel} Complete!`;
+            messageText.textContent = `You're moving on! Bonus: ${50 * currentLevel} points`;
+            gameMessage.style.display = 'block';
+            
+            playSound('levelComplete');
+            speak(`Level ${currentLevel} complete! You're moving on!`);
+            
+            // Prepare for next level
+            currentLevel++;
+            
+            // Increase difficulty
+            bombSpeed = Math.max(1000, bombSpeed - 50);
+            bombSpawnRate = Math.max(800, bombSpawnRate - 50);
+            
+            setTimeout(() => {
+                gameMessage.style.display = 'none';
+                if (currentLevel <= 100) {
+                    resetLevel();
+                    startGame();
+                } else {
+                    gameWon();
+                }
+            }, 2000);
+        }
+
+        // Game over
+        function gameOver(won) {
+            gameActive = false;
+            clearInterval(spawnTimer);
+            clearInterval(progressTimer);
+            
+            if (won) {
+                messageTitle.textContent = "You've Moved On!";
+                messageText.textContent = `Congratulations! You've bombed all your exes and found new love! Final Score: ${score}`;
+                playSound('win');
+                speak("Congratulations! You've moved on and found new love!");
+            } else {
+                messageTitle.textContent = "Game Over";
+                messageText.textContent = "You couldn't move on! Your exes still haunt you!";
+                playSound('lose');
+                speak("Game over! You couldn't move on! Your exes still haunt you!");
+            }
+            
+            gameMessage.style.display = 'block';
+            startBtn.disabled = false;
+        }
+
+        // Game won (completed all 100 levels)
+        function gameWon() {
+            gameActive = false;
+            messageTitle.textContent = "You've Completely Moved On!";
+            messageText.textContent = `Amazing! You've conquered all 100 levels and bombed all your exes! Final Score: ${score}`;
+            gameMessage.style.display = 'block';
+            startBtn.disabled = false;
+            
+            playSound('win');
+            speak("Incredible! You've completely moved on and found true happiness!");
+        }
+
+        // Restart game
+        function restartGame() {
+            // Reset game variables
+            currentLevel = 1;
+            score = 0;
+            lives = 3;
+            levelProgress = 0;
+            bombSpeed = 2000;
+            bombSpawnRate = 1500;
+            bombsDefused = 0;
+            bombsBurst = 0;
+            thirdPartyHits = 0;
+            
+            // Clear all bombs
+            exBombs.forEach(bomb => {
+                if (bomb.parentNode) {
+                    bomb.parentNode.removeChild(bomb);
+                }
+            });
+            exBombs = [];
+            
+            // Update displays
+            updateLivesDisplay();
+            updateScore();
+            updateLevel();
+            progressBar.style.width = '0%';
+            
+            // Hide message and enable start button
+            gameMessage.style.display = 'none';
+            startBtn.disabled = false;
+        }
+
+        // Reset level
+        function resetLevel() {
+            levelProgress = 0;
+            progressBar.style.width = '0%';
+            updateLevel();
+        }
+
+        // Toggle pause
+        function togglePause() {
+            if (!gameActive) return;
+            
+            gamePaused = !gamePaused;
+            pauseBtn.textContent = gamePaused ? 'Resume' : 'Pause';
+            
+            if (gamePaused) {
+                speak("Game paused");
+            } else {
+                speak("Game resumed");
+            }
+        }
+
+        // Toggle sound
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // Update lives display
+        function updateLivesDisplay() {
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                const life = document.createElement('div');
+                life.className = 'life';
+                livesContainer.appendChild(life);
+            }
+        }
+
+        // Update score display
+        function updateScore() {
+            scoreEl.textContent = score;
+        }
+
+        // Update level display
+        function updateLevel() {
+            currentLevelEl.textContent = currentLevel;
+        }
+
+        // Play sound effect
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            // In a real implementation, you would play actual sound files
+            // For this example, we'll use the Web Speech API to simulate sounds
+            switch(type) {
+                case 'defuse':
+                    speak("Defused!");
+                    break;
+                case 'burst':
+                    speak("Burst!");
+                    break;
+                case 'hit':
+                    speak("Ouch!");
+                    break;
+                case 'levelComplete':
+                    speak("Level complete!");
+                    break;
+                case 'win':
+                    speak("Victory!");
+                    break;
+                case 'lose':
+                    speak("Defeat!");
+                    break;
+            }
+        }
+
+        // Text-to-speech function
+        function speak(text) {
+            if (!soundEnabled) return;
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.2;
+                utterance.pitch = 1;
+                utterance.volume = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Initialize the game when the page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
